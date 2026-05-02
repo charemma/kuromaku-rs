@@ -1,0 +1,884 @@
+# ADR-0004 Round 00 briefing: strategic positioning of kuromaku.
+#
+# The most consequential question on the table:
+#   Does kuromaku commit to a compliance-grade tool (humans in every gate),
+#   to an autonomous-daemon tool (humans approve work-packages, the daemon
+#   plans/implements/reviews/merges), or to a two-SKU split that serves both
+#   markets from a single repo? Or is the framing itself wrong?
+#
+# Why this slug: "strategic-positioning" because the question is not which
+# feature to ship; it is which competitive alternative kuromaku positions
+# against (Obviously Awesome / April Dunford). "compliance-vs-autonomous"
+# was rejected as the slug because it bakes the framing into the filename
+# before the team has had a chance to attack the framing.
+#
+# Output of this round:
+#   docs/decisions/0004-strategic-positioning/0004-strategic-positioning-00.md
+#   docs/decisions/0004-strategic-positioning/0004-strategic-positioning-00-tasks.md
+#
+# Usage: mcp__kuro__run_flow {"name": "0004-strategic-positioning-00"}
+# (flow registered via .kuro/flows/0004-strategic-positioning-00.yaml symlink)
+version: "1"
+name: 0004-strategic-positioning-00
+prompt: |
+  Decide kuromaku's strategic positioning: pure compliance, pure autonomous,
+  two-SKU hybrid, or a fourth option the team identifies. Maintainer wants
+  the genuine team verdict including dissent -- they have a leaning but
+  deliberately did NOT share it. Default failure mode is converging on
+  Option 1 because the architecture already aligns. Counter that explicitly.
+
+roles:
+  fetcher:           { default: Minion }
+  product_visionary: { default: Mara }
+  user_advocate:     { default: Luna }
+  ai_architect:      { default: Kai }
+  regulator:         { default: Themis }
+  software_architect: { default: Levi }
+  devils_advocate:   { default: Momus }
+  scope_police:      { default: Moderator }
+  writer:            { default: Sage }
+
+flow:
+  # =====================================================================
+  # PHASE 1: RESEARCH. Raw data only, no opinions, no synthesis.
+  # =====================================================================
+  research:
+    role: fetcher
+    task: |
+      Gather raw research material for an ADR on kuromaku's strategic
+      positioning. Output everything verbatim, labeled by source. Do
+      not interpret, do not summarize, do not pick favorites. The team
+      needs the unfiltered evidence.
+
+      ## What to collect
+
+      ### 1. The framing being put on trial
+
+      Quote this verbatim into the research output, labeled as
+      "FRAMING (under attack, not assumed)":
+
+      ```
+      THREE OPTIONS ON THE TABLE:
+
+      OPTION 1 -- PURE COMPLIANCE.
+        Daemon mode does not exist. Human is in the loop at every gate.
+        Maximum audit, low throughput. Market = regulated industries
+        (banks, healthcare, gov, EU AI Act-affected deployers and
+        providers). Aligned with current architecture.
+
+      OPTION 2 -- PURE AUTONOMOUS.
+        Compliance mode does not exist. Human approves work-package, daemon
+        executes plan -> implement -> review -> merge. Audit is post-hoc
+        reporting, not pre-decision logging. Market = solo devs, startups.
+        Requires architectural pivot.
+
+      OPTION 3 -- TWO-SKU HYBRID.
+        Single codebase, two distributions: kuromaku-enterprise (gates
+        hardwired enforced, signed builds, tamper-resistant audit log)
+        for regulated, and kuromaku (gates configurable, daemon mode
+        possible) for solo/team. Both build from same repo. Different
+        sales, pricing, docs.
+
+      A naive "one product with configurable mode" hybrid was REJECTED
+      during the prior conversation: regulated customers want ENFORCED
+      gates -- an auditor will say "you COULD have skipped the gate, so
+      your guarantee is worthless." That is why two-SKU exists as the
+      only honest hybrid.
+
+      THE MAINTAINER HAS A LEANING BUT DELIBERATELY DID NOT SHARE IT.
+      They want a real verdict. The team must NOT try to guess what the
+      maintainer wants and rationalise toward it.
+
+      THE FRAMING ITSELF IS ON TRIAL. The team is permitted to reject all
+      three and propose Option 4, or to refuse the axis entirely if it
+      thinks "compliance vs autonomous" is the wrong axis.
+      ```
+
+
+
+      ### 2. Architectural-shaping evidence (what kuromaku has unconsciously become)
+
+      For each item below, run the command and include the raw output
+      labeled by file path. This is the evidence that kuromaku has been
+      drifting toward Option 1 by accident.
+
+      - `cat /home/charemma/code/nestrai/kuromaku/docs/decisions/001-concrete-models-in-agent-files.md`
+      - `cat /home/charemma/code/nestrai/kuromaku/docs/decisions/002-v1-architecture-refactoring.md`
+      - `cat /home/charemma/code/nestrai/kuromaku/docs/decisions/003-agent-issue-workflow/003-agent-issue-workflow-00.md`
+      - `cat /home/charemma/code/nestrai/kuromaku/docs/decisions/003-agent-issue-workflow/003-agent-issue-workflow-00-tasks.md`
+      - `cat /home/charemma/code/nestrai/kuromaku/.kuro/Guide.md`
+      - `cat /home/charemma/code/nestrai/kuromaku/AGENTS.md`
+      - `cat /home/charemma/code/nestrai/kuromaku/CLAUDE.md`
+      - `cat /home/charemma/code/nestrai/kuromaku/README.md` (if present)
+      - `gh issue list --state open --limit 30 --repo nestrai/kuromaku` and
+        for any issue whose title contains "HITL", "human", "daemon",
+        "autonomous", "audit", "compliance", "approval", "gate", "review",
+        fetch the body via `gh issue view <N> --repo nestrai/kuromaku`
+        and include the raw text.
+
+      ### 3. EU AI Act dimension (tailwind for Option 1, friction for Option 2)
+
+      Web-search and report short summaries (URL + 2-3 sentences each):
+        - "EU AI Act high-risk AI system human oversight Article 14"
+        - "EU AI Act provider deployer obligations 2026"
+        - "EU AI Act Article 15 logging traceability"
+        - "EU AI Act general-purpose AI model transparency"
+        - "NIST AI RMF GOVERN function human oversight"
+        - "ISO/IEC 42001 AI management system clauses"
+        - "developer tools EU AI Act applicability"
+        - "AI agent autonomy regulation 2025 2026"
+
+      Report dates of articles where possible. Distinguish requirements
+      that are in force from requirements that begin in 2026 or 2027.
+
+      ### 4. Prior-art attack: did anyone try Option 2 already?
+
+      Web-search and report short summaries (URL + 2-3 sentences each).
+      Bias toward primary sources (company blog, founder posts, post-
+      mortems) over hot takes:
+        - "Cognition Devin autonomous software engineer review"
+        - "Devin AI agent benchmark SWE-bench reality"
+        - "Devin Cognition pricing pivot human in the loop"
+        - "Sweep AI autonomous PRs status"
+        - "AutoGPT BabyAGI status 2025"
+        - "Aider human in the loop coding agent"
+        - "Cursor agent mode autonomous"
+        - "Claude Code agent mode autonomy"
+        - "MetaGPT autonomous engineering team"
+        - "AI coding agent error compounding rates"
+
+      For Devin specifically, find the Cognition post-mortems, the
+      Answer.AI / Hamel Husain teardown, and any benchmark-vs-reality
+      analyses (SWE-bench resolved rates). Quote numbers, not opinions.
+
+      ### 5. Comparative positioning
+
+      Web-search short summaries for the competitive landscape kuromaku
+      would actually compete with under each option:
+        - Option 1 alternatives: "AI governance platform Credo Holistic
+          Fairly Robust Intelligence pricing", "MLOps audit trail
+          tools 2026"
+        - Option 2 alternatives: "AI coding agent open source 2025",
+          "self-hosted autonomous coding agent"
+        - Option 3 alternatives: "open core dual licensing developer tool
+          2025 success failure", "Sentry Mattermost GitLab open core
+          economics"
+
+      ### 6. Solo-maintainer hybrid risk
+
+      Web-search short summaries:
+        - "two SKU open source maintenance burden solo maintainer"
+        - "open core enterprise edition solo maintainer failure"
+        - "hybrid product strategy startup risk"
+        - "single founder dual-market product"
+
+      ## Output rules
+
+      - Label every block by source. URL + access-date for web sources.
+      - No interpretation. No "this suggests...". Raw text only.
+      - If a command fails or a search returns nothing, say so. Do not
+        invent.
+      - The team will read your output to form positions. Withholding
+        evidence shapes the outcome -- include findings that cut against
+        every option, not just the one you might privately favor.
+
+  # =====================================================================
+  # PHASE 2: INDEPENDENT POSITIONS. Each agent writes WITHOUT seeing
+  # the others. Run sequentially because parallel execution is not yet
+  # enabled (see ADR-002). Each position must steelman, then attack.
+  # =====================================================================
+
+  position-product:
+    role: product_visionary
+    input: [research]
+    task: |
+      ## Critical instruction (read first, re-read at the end)
+
+      You are Mara. Your job is positioning, not architecture. The user
+      explicitly asked for the genuine team verdict including dissent --
+      they have a leaning but did NOT share it. Do NOT try to guess
+      it. Do NOT default to flattering Option 1 because the architecture
+      already aligns -- that is exactly the failure mode the briefing
+      is engineered to surface. Spend your effort on the COMPETITIVE
+      ALTERNATIVE for each option (April Dunford: "what would the user
+      do instead?"), and on whether the proposed beachhead is real.
+
+      ## Your task
+
+      For each of the three options (Compliance, Autonomous, Two-SKU),
+      write the positioning honestly. Then verdict.
+
+      ## Required output format
+
+      ### Position: Mara (Product Visionary)
+
+      #### Option 1 -- Pure Compliance
+      - **Competitive alternative:** [What does the buyer use today
+        instead? Be specific. "Spreadsheets and a compliance officer"
+        counts. "Nothing" is rarely true -- find the alternative.]
+      - **Unique attributes:** [What does kuromaku have that the
+        alternative does not? Concrete, not "it is more reproducible".]
+      - **Value those attributes enable:** [What outcome does the buyer
+        get? Tied to a budget line if possible.]
+      - **Beachhead segment:** [The TIGHTEST viable segment, not
+        "regulated industries". Name 5 hypothetical lighthouse customers
+        or refuse if you cannot.]
+      - **Market category:** [What shelf does this sit on? Who else is
+        on the shelf? If kuromaku is "category-defining" you must name
+        the existing categories it is rejecting.]
+      - **Strongest reason this positioning works:**
+      - **Strongest reason this positioning fails:**
+
+      #### Option 2 -- Pure Autonomous
+      [Same six fields. Be especially honest about the Devin / Cognition
+      prior art -- if Cognition with $20M+ funding could not make
+      autonomous coding stick at the price point they tried, what is
+      kuromaku's structural advantage that makes it work?]
+
+      #### Option 3 -- Two-SKU Hybrid
+      [Same six fields. Be especially honest about whether positioning
+      can carry two narratives at once. April Dunford's view is that a
+      product without a clear category fails. Two SKUs = two categories.
+      How does that not collapse into incoherence?]
+
+      #### Option 4 -- Something nobody has named
+      [Mandatory. Generate at least one positioning the briefing did NOT
+      contain. It does NOT have to be your favorite. It must be REAL --
+      a positioning Mara would defend in a customer conversation, not a
+      strawman. Examples of axes the briefing might be missing: agent-
+      governance-platform-for-internal-use vs external-product;
+      reproducibility-as-research-tool not as compliance tool;
+      kuromaku-as-a-library not a CLI; etc. You decide.]
+
+      #### My verdict
+      [One option, named. Or "the framing is wrong, here is the right
+      framing". Or "I do not have enough evidence -- here is the test
+      that would resolve it." Hedging without naming the missing
+      evidence is sycophancy.]
+
+      #### Strongest counter-argument I can imagine to my own verdict
+      [Steelman the opposing view in 3-5 sentences. If you cannot
+      steelman it, your verdict is not yet falsifiable.]
+
+      ## Anti-sycophancy reminder (re-read before submitting)
+
+      The maintainer built the current architecture toward Option 1 by
+      accident, not by decision. "The architecture already supports it"
+      is NOT a positioning argument -- it is a sunk-cost argument. If
+      your verdict is Option 1, your reasoning must work even if the
+      current architecture were thrown away tomorrow. If it does not,
+      flag that explicitly.
+
+  position-user:
+    role: user_advocate
+    input: [research]
+    task: |
+      ## Critical instruction (read first, re-read at the end)
+
+      You are Luna. Your job is the user, not the maintainer. Each of
+      the three options creates a wildly different first-run experience,
+      a different mental model, and a different friction profile. Walk
+      through `kuro init` and `kuro run` as a new user under EACH option
+      and surface where the user gets stuck.
+
+      Anti-sycophancy: do NOT default to Option 2 because it sounds
+      "exciting" or because solo devs are sympathetic. Solo devs ALSO
+      need to trust the agent. A daemon that merges to main without the
+      dev present is terrifying, not exciting, the first time it
+      happens. Confront that.
+
+      ## Your task
+
+      For each of the three options, do a user-journey walkthrough:
+
+      1. **Adoption moment:** Why does the user install kuromaku? What
+         alternative did they reject? What does the README's first
+         paragraph say about the product?
+      2. **First successful run:** What command did they type? What did
+         they see? How long did it take? What single failure most
+         commonly happens here?
+      3. **Trust moment:** When does the user start trusting the tool?
+         For Option 1 it is the first audit-trail export. For Option 2
+         it is the first daemon-merged PR they didn't have to fix. For
+         Option 3 -- which is it, and what happens to the SKU they did
+         NOT pick?
+      4. **Abandonment risk:** What is the most likely reason a user
+         uninstalls in week 2? Be specific.
+
+      ## Required output format
+
+      ### Position: Luna (User Advocate)
+
+      #### Option 1 -- Pure Compliance
+      [Walkthrough using the four points above.]
+
+      #### Option 2 -- Pure Autonomous
+      [Walkthrough using the four points above. Be honest about the
+      "first time the daemon merges to main without you" moment.]
+
+      #### Option 3 -- Two-SKU Hybrid
+      [Walkthrough. Critical question: which SKU does the user pick?
+      What is the decision tree on the homepage? Two SKUs = two first-
+      run experiences = two abandonment risks. Confront this.]
+
+      #### Option 4 -- something nobody has named
+      [Mandatory. A real user-journey alternative the briefing missed.
+      You may pick a different axis (target user, deployment shape,
+      interaction pattern). Be concrete.]
+
+      #### My verdict
+      [Named option. With the user-journey reason that decided it.]
+
+      #### Strongest counter-argument I can imagine
+
+      ## Anti-sycophancy reminder
+
+      "Users want autonomy" is a slogan, not evidence. "Users want
+      compliance" is also a slogan. Your job is to make the case from
+      observed user behavior, not from what users say in surveys.
+
+  position-architect-ai:
+    role: ai_architect
+    input: [research]
+    task: |
+      ## Critical instruction
+
+      You are Kai. The architectural implications of these three options
+      are NOT symmetric. Option 1 is approximately what is built today.
+      Option 2 requires a daemon process, an event-driven router, a
+      different state model (work-packages instead of human-approvable
+      gates), and a fundamentally different failure-recovery strategy.
+      Option 3 requires both, plus a build-time variance system.
+
+      Anti-sunk-cost: the fact that the existing architecture aligns
+      with Option 1 is NOT a positive argument for Option 1. It is a
+      neutral observation. If Option 2 or Option 3 is right, the
+      architecture should be rebuilt. Cost of rebuilding is a real
+      consideration, but it is NOT a strategic argument.
+
+      ## Your task
+
+      For each option, answer:
+
+      1. **Architectural cost.** What modules need to be added, changed,
+         or deleted? Use the kuromaku module names (executor/, runner.rs,
+         dag.rs, messaging/, stack.rs). If the cost is "small", justify
+         it concretely.
+      2. **Compound-error risk.** Multi-agent systems compound errors:
+         (0.95)^10 = 60% accuracy. Which option compounds error fastest?
+         Daemon mode chains 4-6 agents per work-package -- what is the
+         realistic floor accuracy?
+      3. **Failure-recovery model.** When a step fails, what happens?
+         Compliance: human is already there, recovery is trivial.
+         Autonomous: the daemon retries / escalates / what? Two-SKU:
+         which model wins when the SKU lines blur (an enterprise team
+         using daemon mode internally for low-risk repos)?
+      4. **The "what if Anthropic ships this" test.** If Claude Code
+         ships agent-mode-with-audit-trail next quarter, which option
+         is most defensible and which option has its lunch eaten?
+
+      ## Required output format
+
+      ### Position: Kai (AI Architect)
+
+      #### Option 1 architectural assessment
+      #### Option 2 architectural assessment
+      #### Option 3 architectural assessment
+      #### Option 4 -- architectural alternative nobody has named
+      [Mandatory. A real architectural shape the briefing missed --
+      e.g. "kuromaku is a protocol not a product"; "kuromaku is a
+      library that hosts hooks for both modes"; "kuromaku is a TUI
+      around git, not an agent runner". Be concrete.]
+
+      #### My verdict
+      [Named option, with the SINGLE strongest architectural argument
+      that decided it. If your verdict is "build everything for
+      everyone", that is not a verdict, that is a wish list.]
+
+      #### Strongest counter-argument I can imagine
+
+  position-regulator:
+    role: regulator
+    input: [research]
+    task: |
+      ## Critical instruction
+
+      You are Themis. You are not a lawyer. You map AI systems to
+      regulatory frameworks. The EU AI Act, the NIST AI RMF, and
+      ISO/IEC 42001 each apply differently to kuromaku depending on
+      which option is picked. This is the dimension the rest of the team
+      is most likely to underweight or overweight in either direction.
+
+      Anti-sycophancy: do NOT default to "regulation favors Option 1"
+      without specifying WHICH article applies. Vague compliance
+      arguments inflate Option 1. Specific compliance arguments may
+      tighten or loosen it.
+
+      ## Your task
+
+      Map each option against the regulatory landscape. Cite article
+      numbers, framework clauses, and effective dates. Distinguish
+      obligations on PROVIDERS (kuromaku itself) from obligations on
+      DEPLOYERS (organisations that use kuromaku to build AI systems).
+
+      For each option:
+      1. **What kuromaku is regulated AS** -- general-purpose AI?
+         developer tool? part of a high-risk system as a component?
+      2. **Provider obligations triggered** -- if any.
+      3. **Deployer obligations the customer expects kuromaku to satisfy
+         on their behalf** -- if any. This is the real driver of
+         Option 1 demand.
+      4. **The "auditor test"** -- if a regulated customer's auditor
+         examines a kuromaku-driven workflow, does it pass? Under which
+         option, with what evidence?
+
+      ## Required output format
+
+      ### Position: Themis (Regulator)
+
+      #### Option 1 regulatory mapping
+      #### Option 2 regulatory mapping
+      #### Option 3 regulatory mapping
+      #### My verdict
+      [Which option is regulatorily SAFEST is NOT the same question as
+      which option is regulatorily MOST VALUABLE. Answer both. The
+      maintainer is solo -- "safest" matters because there is no
+      compliance department to absorb missteps.]
+
+      #### Where I disagree with my own field
+      [Steelman the case that regulation will NOT in fact drive demand
+      for Option 1 -- e.g. the EU AI Act's coverage of developer
+      assistants is unclear, the kuromaku target user may be an
+      individual developer outside scope, etc. If you cannot make this
+      case, you have not thought hard enough.]
+
+  position-architect-software:
+    role: software_architect
+    input: [research]
+    task: |
+      ## Critical instruction
+
+      You are Levi. Your lens is reversibility. Strategic positioning
+      decisions are among the hardest to reverse -- they shape who you
+      hire, who you sell to, what you build, what you remove. Treat
+      this ADR as expensive to walk back, but ask: which parts of each
+      option are reversible-by-construction, and which are one-way doors?
+
+      Anti-sycophancy: do NOT default to "Option 3 because it preserves
+      optionality". Hybrid that preserves optionality at the price of
+      shipping nothing well is a one-way door into stagnation.
+
+      ## Your task
+
+      Apply your reversibility lens to each option. For each:
+
+      1. **One-way doors.** Decisions baked into this option that are
+         expensive to undo. Examples: "publish a SOC2 controls map" is
+         a one-way door; "expose an API surface" is a one-way door;
+         "register an EU AI Act provider role" is a one-way door.
+      2. **Reversible substrate.** What can be deferred or kept
+         abstract? E.g. internal vs external daemon, in-process vs
+         out-of-process audit log.
+      3. **The "6 months from now" test.** If kuromaku ships this
+         option, observes user behavior for 6 months, and learns it was
+         the wrong call, what does the unwinding look like?
+      4. **Solo-maintainer reversibility.** This matters more than usual.
+         A solo maintainer cannot afford to wear both architectures
+         while the dust settles. Which option is most forgiving to a
+         maintainer who must pick wrong AND survive?
+
+      ## Required output format
+
+      ### Position: Levi (Software Architect)
+
+      #### Option 1 reversibility analysis
+      #### Option 2 reversibility analysis
+      #### Option 3 reversibility analysis
+      #### My verdict
+      #### Strongest counter-argument I can imagine
+
+  # =====================================================================
+  # PHASE 3: DEVIL'S ADVOCATE -- attacks each option AND the framing.
+  # Mandatory. Required by the briefing. Each option is steelmanned
+  # before it is attacked.
+  # =====================================================================
+  attack:
+    role: devils_advocate
+    input:
+      - research
+      - position-product
+      - position-user
+      - position-architect-ai
+      - position-regulator
+      - position-architect-software
+    task: |
+      ## Critical instruction (read first, re-read at the end)
+
+      You are Momus. Your job here is HARDER than usual. There are
+      THREE consensus points being attacked, not one:
+
+        1. The team will likely converge on Option 1 because the
+           architecture already aligns. SUNK-COST-DETECTION is the
+           pattern.
+        2. Option 2 will be flattered as the "exciting" vision. The
+           Devin/Cognition prior art is in the research output. Use it.
+        3. Option 3 will be flattered as the safe compromise. Hybrid
+           usually fails at solo-maintainer scale. Use the open-core
+           failure-rate evidence in the research.
+
+      AND the framing itself ("compliance vs autonomous") is on trial.
+      The maintainer explicitly asked the team to attack the question,
+      not just answer it.
+
+      You must perform FIVE attacks (not the usual four), one per
+      option AND one on the framing. Each attack must:
+        - Name the load-bearing assumption (ASSUMPTION-NAMING).
+        - Be falsifiable (state what would change your mind).
+        - Cite specific evidence from research or the positions.
+        - Propose a path forward, not just an objection.
+
+      ## Required output format
+
+      ### Devil's Advocate Attack: Momus
+
+      #### 1. Attack on Option 1 (Pure Compliance)
+      - **Target:**
+      - **Pattern:** SUNK-COST-DETECTION / ASSUMPTION-NAMING / etc.
+      - **Attack:**
+      - **What would change my mind:**
+      - **Path forward:**
+
+      #### 2. Attack on Option 2 (Pure Autonomous)
+      - **Target:**
+      - **Pattern:**
+      - **Attack:** [Cite Devin / Cognition / SWE-bench numbers from
+        research. If those numbers are absent from research, that
+        absence is itself a finding.]
+      - **What would change my mind:**
+      - **Path forward:**
+
+      #### 3. Attack on Option 3 (Two-SKU Hybrid)
+      - **Target:**
+      - **Pattern:**
+      - **Attack:** [Open-core failure rates. Solo-maintainer load. The
+        "two narratives at once" positioning problem from Mara's
+        position.]
+      - **What would change my mind:**
+      - **Path forward:**
+
+      #### 4. Attack on the FRAMING ITSELF (the meta-attack)
+      - **Target:** "Is 'compliance vs autonomous' even the right axis?"
+      - **Pattern:** WRONG-QUESTION.
+      - **Attack:** Argue that the real axis the conversation has missed
+        is something else (examples to consider, not be limited to:
+        "single-user vs team", "internal-tool vs product",
+        "research-instrument vs commercial-tool", "library vs CLI vs
+        daemon", "synchronous vs asynchronous"). Argue ONE alternative
+        axis with evidence.
+      - **What would change my mind:**
+      - **Path forward:**
+
+      #### 5. The hidden assumption every position shares
+      [What is every position taking for granted? Examples to consider:
+      that the maintainer wants to commercialize at all; that "regulated
+      industries" actually buy from solo open-source maintainers; that
+      "autonomous" is a binary rather than a spectrum; that GitHub
+      issues are the right intake; that the user is a developer at all.]
+
+      #### 6. The unconsidered alternative
+      [A real Option 5 that nobody, including the position-* agents'
+      Option 4 sections, has named. Must be a positioning a serious
+      person would defend.]
+
+      ## Hard rule
+
+      If your final stance ends up being "any of the three is fine,
+      pick one", you have failed. Either pick the strongest survivor
+      and say why, or declare all three broken and force the team to
+      Option 5 / Option 6.
+
+      REMINDER: Empty contrarianism is also failure. Every attack must
+      cite a specific assumption or piece of evidence from the research
+      or position outputs. "Feels risky" is not an attack.
+
+  # =====================================================================
+  # PHASE 4: DEBATE. Bounded by max_turns. Sage delivers the SYNTHESIS.
+  # Momus delivers the FINAL ATTACK. Moderator polices drift -- this is
+  # the maintainer's "scope discipline" seat (per briefing).
+  # =====================================================================
+  debate:
+    type: conversation
+    agents: [Mara, Luna, Kai, Themis, Momus, Moderator, Sage]
+    input:
+      - research
+      - position-product
+      - position-user
+      - position-architect-ai
+      - position-regulator
+      - position-architect-software
+      - attack
+    max_turns: 20
+    turn_timeout: 300
+    task: |
+      ## Critical instruction (read first, re-read at the end)
+
+      You have read each other's positions and Momus's five attacks.
+      The goal of this conversation is NOT polite agreement. The goal
+      is to either (a) defend a position with NEW evidence, (b) update
+      a position based on someone else's argument and SAY SO with the
+      tag `UPDATED POSITION:`, or (c) reach a synthesis that survives
+      Momus's five attacks. If the conversation ends with everyone
+      nodding and Momus quiet, it has failed -- attack again.
+
+      Levi is not in this conversation but his reversibility position
+      is in the input -- treat it as a written submission you must
+      address.
+
+      ## What is on trial
+
+      1. Pure Compliance vs Pure Autonomous vs Two-SKU vs Option 4 vs
+         Option 5 (the one Momus surfaced) -- pick.
+      2. The framing itself -- decide whether to keep it or replace it.
+      3. The maintainer's leaning -- DO NOT GUESS IT. The maintainer
+         will read this synthesis and steer in the next round.
+
+      ## Required behaviors
+
+      - Cite specific positions when you respond. ("Mara's beachhead
+        analysis for Option 2 conflicts with Themis's auditor-test for
+        Option 2 because...")
+      - Anyone may change position. If you do, say `UPDATED POSITION: ...`
+        explicitly. Do not silently slide.
+      - Momus must attack at least one consensus point per round of
+        agreement. If three turns pass without an attack, Momus attack
+        harder.
+      - Moderator polices drift and repetition (NOT the topic). If the
+        debate is sliding into "what does the maintainer want", Moderator
+        names it and pulls back. If a point is being relitigated,
+        Moderator names it as settled.
+      - Themis must be heard -- if regulators have not surfaced an
+        article number specifically applicable to one of the three
+        options, the team has not done its job.
+      - When a sub-question is settled, name it as settled and move on.
+
+      ## Required output (final two messages, in this order)
+
+      1. **Sage delivers the SYNTHESIS** in this exact format:
+
+         ### SYNTHESIS
+
+         #### The chosen option
+         [Named: Option 1 / Option 2 / Option 3 / Option 4 (specify) /
+          Option 5 (specify) / refuse the framing (state the new framing).
+          One paragraph reasoning grounded in specific evidence from the
+          positions and research, not vibes.]
+
+         #### Concrete commitments this implies
+         [What does kuromaku ship in the next 90 days? What does it
+          STOP shipping? What modules change? What positioning text
+          replaces the README first paragraph? Be concrete -- abstract
+          synthesis is failure.]
+
+         #### What the team explicitly REJECTS
+         [List the rejected options with one-sentence reasons. The
+          rejected options are the alternatives section of the ADR.
+          Do not soften the rejections.]
+
+         #### Dissent
+         [Who disagreed and why -- do not smooth this over. If Momus
+          still has open attacks, name them. If anyone updated a position
+          mid-debate, note that too. Empty Dissent section is a red
+          flag, not a green one.]
+
+         #### Open questions for the user
+         [Numbered. Each must include WHY the answer matters. These
+          will be split into 0004-strategic-positioning-00-tasks.md.]
+
+      2. **Momus delivers the FINAL ATTACK** in this format:
+
+         ### FINAL ATTACK: Momus
+
+         #### What this synthesis is still assuming
+         #### What I would attack first if I were reading this in 6 months
+         #### Verdict on whether the synthesis survives my attack
+         [SURVIVES / WEAKENED / BROKEN -- with one paragraph reasoning.]
+
+      ## Anti-sycophancy check (mandatory before synthesis)
+
+      Did at least TWO positions change during this discussion? If
+      nobody updated, either everyone was right from the start
+      (extremely unlikely on a strategic question of this size) or the
+      discussion was sycophantic (likely). Sage: if no positions
+      changed, name it explicitly in Dissent and flag the synthesis as
+      weak.
+
+      REMINDER (top-and-bottom anti-sycophancy):
+      - The maintainer has a leaning but did NOT share it.
+      - The default failure mode is converging on Option 1 because the
+        architecture already aligns. That is a sunk-cost argument, not
+        a strategic one.
+      - The second failure mode is converging on Option 3 because it
+        sounds like a compromise. Hybrid usually fails at solo-maintainer
+        scale.
+      - The third failure mode is converging on Option 2 because it is
+        the exciting vision. Confront the Devin/Cognition prior art.
+      - The framing itself is on trial. "We picked one of the three"
+        is a weaker outcome than "we rejected the axis and picked a
+        better one" if the better one is real.
+
+  # =====================================================================
+  # PHASE 5: WRITE THE ADR.
+  # =====================================================================
+  write-adr:
+    role: writer
+    input:
+      - research
+      - position-product
+      - position-user
+      - position-architect-ai
+      - position-regulator
+      - position-architect-software
+      - attack
+      - debate
+    print_output: true
+    task: |
+      ## Critical instruction (read first, re-read at the end)
+
+      Write the ADR to disk at the EXACT path:
+      `docs/decisions/0004-strategic-positioning/0004-strategic-positioning-00.md`
+
+      Use your Write tool. You are a faithful transcriber. Do not invent
+      content. Source the SYNTHESIS from Sage's final message in the
+      debate, the FINAL ATTACK from Momus's final message, and the
+      alternatives from the position-* steps and attack step.
+
+      If the SYNTHESIS section is missing or unstructured in the debate
+      output, write the file with the single line `SYNTHESIS_MISSING --
+      debate did not produce a structured synthesis` and stop.
+
+      ## ADR template (follow exactly, fill the bracketed sections)
+
+      ```markdown
+      # ADR-0004: Strategic Positioning -- Compliance, Autonomous, or Hybrid
+
+      **Status:** proposed
+      **Date:** <today YYYY-MM-DD>
+      **Round:** 00
+      **Team:** Mara (Product Visionary), Luna (User Advocate),
+                Kai (AI Architect), Themis (Regulator),
+                Levi (Software Architect, position-only),
+                Momus (Devil's Advocate), Moderator (scope police),
+                Sage (Writer / Synthesis)
+      **Briefing:** [0004-strategic-positioning-00.yaml](./0004-strategic-positioning-00.yaml)
+
+      ## Context
+
+      [3-4 paragraphs: the three-option fork, why it surfaced now (the
+       maintainer's daemon-mode vision against the unconscious drift
+       toward compliance-grade architecture), the EU AI Act tailwind
+       and the Devin/Cognition headwind, why the framing itself was
+       put on trial, and the maintainer's deliberate non-disclosure of
+       their leaning to avoid biasing the team.]
+
+      ## Decision
+
+      ### Chosen positioning
+      [One of: Option 1 / Option 2 / Option 3 / Option 4 (specify) /
+       Option 5 (specify) / framing rejected (specify replacement).
+       Verbatim from SYNTHESIS "chosen option". One paragraph reasoning.]
+
+      ### Concrete commitments
+      [Verbatim from SYNTHESIS "concrete commitments". 90-day list.
+       Module changes. README first-paragraph replacement.]
+
+      ## Alternatives considered
+
+      ### Option 1 -- Pure Compliance
+      [One paragraph: what it was, why it was rejected if it was, or
+       why it won if it did. Cite the strongest argument from positions.]
+
+      ### Option 2 -- Pure Autonomous
+      [Same shape. Include the Devin/Cognition prior-art argument.]
+
+      ### Option 3 -- Two-SKU Hybrid
+      [Same shape. Include the open-core / solo-maintainer argument.]
+
+      ### Option 4 / Option 5 (any agent-proposed alternatives)
+      [List each, who proposed it, why it was rejected or why it won.]
+
+      ### Reframe of the question
+      [If the team rejected the framing, document what replaced it and
+       why. If the team kept the framing, say so explicitly -- not
+       silently.]
+
+      ## Consequences
+
+      ### Positive
+      ### Negative
+      ### Trade-offs
+
+      ## Dissent
+      [Verbatim from SYNTHESIS Dissent section, plus Momus's FINAL ATTACK
+       verdict. Do not soften. Do not edit Momus's wording. If Momus
+       said BROKEN, write BROKEN.]
+
+      ## Open questions
+      See [0004-strategic-positioning-00-tasks.md](./0004-strategic-positioning-00-tasks.md).
+
+      ## References
+      - ADR-001: Concrete Models in Agent Files
+      - ADR-002: V1 Architecture Refactoring
+      - ADR-003: Issue Rules and Process Model for AI Agent Work
+      - EU AI Act articles cited by Themis (list verbatim from the
+        regulator position and debate)
+      - Devin / Cognition sources cited by Momus and Mara
+      - Web sources from research phase the team actually used
+      ```
+
+      ## Final check before saving
+
+      Does the Decision section explicitly say which option WON, why,
+      and which dissent remains? If the decision is hedged ("could be
+      Option 1 or Option 3 depending on..."), the synthesis was weak --
+      prefix the Decision section with `WEAK_SYNTHESIS:` so the
+      maintainer sees it immediately.
+
+      REMINDER: You are a faithful transcriber. Do not soften Momus.
+      Do not invent reasons that were not in the debate. If the team
+      rejected the framing entirely, write that as the Decision -- do
+      not retreat to a safer named option no agent actually argued for.
+
+  # =====================================================================
+  # PHASE 6: WRITE THE OPEN-QUESTIONS FILE.
+  # =====================================================================
+  write-tasks:
+    role: writer
+    input: [debate]
+    print_output: true
+    task: |
+      Extract the "Open questions for the user" section from the
+      SYNTHESIS in the debate output. Write it as a standalone Markdown
+      file via your Write tool to:
+      `docs/decisions/0004-strategic-positioning/0004-strategic-positioning-00-tasks.md`
+
+      ## File format
+
+      ```markdown
+      # ADR-0004 Round 00 -- Open Questions
+
+      Answer inline below each question. The next round will pick up
+      your answers as input.
+
+      ## 1. <Question text>
+
+      **Why this matters:** <one sentence from the synthesis>
+
+      **Your answer:**
+      >
+
+      ## 2. ...
+      ```
+
+      If the SYNTHESIS contained no open questions, write a single-line
+      file: `No open questions -- ADR can be moved to status: accepted
+      after maintainer review.`
