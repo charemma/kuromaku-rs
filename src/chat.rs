@@ -129,6 +129,9 @@ pub async fn run_chat(agent_name: &str, include_project_context: bool) -> Result
         Backend::Ollama => {
             executor::build_ollama_chat_command(&agent.model, Some(&system_prompt), &extra_args)
         }
+        Backend::Grok => {
+            executor::build_grok_chat_command(&agent.model, Some(&system_prompt), &extra_args)
+        }
         // Api was rejected above; this branch is unreachable. Kept as a
         // typed exhaustive match so adding a new Backend variant produces a
         // compile error here rather than silently routing to the wrong CLI.
@@ -194,7 +197,12 @@ mod tests {
         // The three CLI backends pass the chat gate. Calls the real helper
         // so a future change that accidentally narrows the supported set
         // (e.g. rejecting ollama) fails next to the chat dispatcher.
-        for b in [Backend::ClaudeCli, Backend::Codex, Backend::Ollama] {
+        for b in [
+            Backend::ClaudeCli,
+            Backend::Codex,
+            Backend::Ollama,
+            Backend::Grok,
+        ] {
             let agent = make_agent(b);
             ensure_chat_supported(agent.backend)
                 .unwrap_or_else(|e| panic!("backend {b:?} should be allowed, got: {e}"));

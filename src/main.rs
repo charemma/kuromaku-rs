@@ -583,6 +583,7 @@ async fn run_task(agent_names: &[String], task: &str, include_project_context: b
             config::Backend::ClaudeCli => "claude-cli",
             config::Backend::Codex => "codex",
             config::Backend::Ollama => "ollama",
+            config::Backend::Grok => "grok",
         };
         if seen_backends.insert(name) {
             backend_list.push((name, ""));

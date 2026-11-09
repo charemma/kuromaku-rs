@@ -66,6 +66,7 @@ pub enum Backend {
     ClaudeCli,
     Codex,
     Ollama,
+    Grok,
 }
 
 impl Backend {
@@ -79,6 +80,7 @@ impl Backend {
             Backend::ClaudeCli => "claude-cli",
             Backend::Codex => "codex",
             Backend::Ollama => "ollama",
+            Backend::Grok => "grok",
         }
     }
 
@@ -91,6 +93,7 @@ impl Backend {
             "claude-cli" => Some(Backend::ClaudeCli),
             "codex" => Some(Backend::Codex),
             "ollama" => Some(Backend::Ollama),
+            "grok" => Some(Backend::Grok),
             _ => None,
         }
     }
@@ -1011,7 +1014,7 @@ fn validate_extra_args(
     for (key, val) in raw {
         let backend = Backend::from_yaml_name(&key).ok_or_else(|| {
             ConfigError::Validation(format!(
-                "unknown backend in extra_args: '{key}' (valid: claude-cli, codex, ollama) in {context}"
+                "unknown backend in extra_args: '{key}' (valid: claude-cli, codex, ollama, grok) in {context}"
             ))
         })?;
         if backend == Backend::Api {

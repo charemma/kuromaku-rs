@@ -1111,6 +1111,7 @@ impl StepInfo {
             Backend::ClaudeCli => "claude-cli",
             Backend::Codex => "codex",
             Backend::Ollama => "ollama",
+            Backend::Grok => "grok",
         }
     }
 }

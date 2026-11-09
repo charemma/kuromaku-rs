@@ -177,10 +177,11 @@ const PROJECT_MARKERS: [(&str, ProjectKind); 5] = [
 /// Backend candidates checked in order; first found wins. The env var is
 /// the same override the executor honors (`src/executor/mod.rs`) -- init
 /// and the executor must agree on what counts as installed.
-const BACKEND_CANDIDATES: [(Backend, &str, &str); 3] = [
+const BACKEND_CANDIDATES: [(Backend, &str, &str); 4] = [
     (Backend::ClaudeCli, "claude", "CLAUDE_CLI_PATH"),
     (Backend::Codex, "codex", "CODEX_CLI_PATH"),
     (Backend::Ollama, "ollama", "OLLAMA_PATH"),
+    (Backend::Grok, "grok", "GROK_CLI_PATH"),
 ];
 
 /// Entry point for `kuro init`. Scaffolds `.kuro/` in `dir` and prints a
@@ -730,6 +731,7 @@ mod tests {
             (Backend::ClaudeCli, "claude"),
             (Backend::Codex, "codex"),
             (Backend::Ollama, "ollama"),
+            (Backend::Grok, "grok"),
         ] {
             let bin = fake_bin_dir(&[binary]);
             let detected = detect_backend(Some(bin.path().as_os_str()), no_env);

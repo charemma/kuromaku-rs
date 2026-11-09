@@ -520,6 +520,9 @@ async fn run_step_via_executor(
         Backend::Codex => {
             executor::build_codex_command(model, Some(system_prompt), user_content, extra_args)
         }
+        Backend::Grok => {
+            executor::build_grok_command(model, Some(system_prompt), user_content, extra_args)
+        }
         Backend::Ollama => {
             let mut prompt = String::new();
             prompt.push_str(&format!("System: {system_prompt}\n\n"));
@@ -1601,6 +1604,7 @@ fn backend_name(backend: Backend) -> &'static str {
         Backend::ClaudeCli => "claude-cli",
         Backend::Codex => "codex",
         Backend::Ollama => "ollama",
+        Backend::Grok => "grok",
     }
 }
 
@@ -2294,6 +2298,7 @@ mod flow_api {
                         Backend::ClaudeCli => "claude-cli",
                         Backend::Codex => "codex",
                         Backend::Ollama => "ollama",
+                        Backend::Grok => "grok",
                     })
                     .collect();
                 parts.push(format!("extra_args[{}]", names.join(",")));
@@ -2432,6 +2437,7 @@ Either drop overlays on one binding or fork the agent into separate IDs.",
                         Backend::ClaudeCli => 1,
                         Backend::Codex => 2,
                         Backend::Ollama => 3,
+                        Backend::Grok => 4,
                     });
                     summary.extra_args_backends = backends.clone();
                     for b in backends {
@@ -2469,6 +2475,7 @@ Either drop overlays on one binding or fork the agent into separate IDs.",
                         Backend::ClaudeCli => 1,
                         Backend::Codex => 2,
                         Backend::Ollama => 3,
+                        Backend::Grok => 4,
                     });
                     summary.extra_args_backends = backends;
                 }
@@ -2591,6 +2598,7 @@ Either drop overlays on one binding or fork the agent into separate IDs.",
             Backend::ClaudeCli => "claude-cli",
             Backend::Codex => "codex",
             Backend::Ollama => "ollama",
+            Backend::Grok => "grok",
         }
     }
 
@@ -3089,6 +3097,7 @@ Either drop overlays on one binding or fork the agent into separate IDs.",
                 Backend::ClaudeCli => "claude-cli",
                 Backend::Codex => "codex",
                 Backend::Ollama => "ollama",
+                Backend::Grok => "grok",
             };
             if seen_backends.insert(name) {
                 backend_list.push((name, ""));

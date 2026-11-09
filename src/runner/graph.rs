@@ -919,6 +919,12 @@ fn build_state_command(
             user_content,
             extra_args,
         )),
+        Backend::Grok => Ok(executor::build_grok_command(
+            model,
+            Some(system_prompt),
+            user_content,
+            extra_args,
+        )),
         Backend::Ollama => {
             // Ollama has no separate system slot, so we inline the prompt
             // the same way the linear runner does. Keeping the format
@@ -1471,7 +1477,12 @@ mod tests {
         // with no stray empty tokens (regression anchor: the pre-fix
         // graph path passed &[] hard-coded, and the resulting command
         // for that path is the byte-identical baseline we must preserve).
-        for backend in [Backend::ClaudeCli, Backend::Codex, Backend::Ollama] {
+        for backend in [
+            Backend::ClaudeCli,
+            Backend::Codex,
+            Backend::Ollama,
+            Backend::Grok,
+        ] {
             let with_empty = build_state_command(backend, "default", "sys", "usr", &[], "state-id")
                 .unwrap_or_else(|e| panic!("{backend:?} build failed: {e}"));
             assert!(

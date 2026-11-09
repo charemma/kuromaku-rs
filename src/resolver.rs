@@ -440,6 +440,7 @@ fn backend_label(b: Backend) -> &'static str {
         Backend::ClaudeCli => "cli",
         Backend::Codex => "codex",
         Backend::Ollama => "ollama",
+        Backend::Grok => "grok",
     }
 }
 

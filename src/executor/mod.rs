@@ -431,6 +431,45 @@ pub fn build_ollama_chat_command(
     cmd
 }
 
+/// Build a `tokio::process::Command` for an interactive `grok` chat session.
+/// Symmetric to [`build_grok_command`] but drops into the Grok REPL rather
+/// than running a single `--single` prompt.
+///
+/// Grok has no `--system-prompt` flag (see [`build_grok_command`]), so -- like
+/// [`build_codex_chat_command`] -- the persona is injected as the first
+/// positional argument, which Grok treats as the initial user message seeding
+/// the conversation. The agent's first reply is therefore a response to the
+/// persona/rules block, a known prototype limitation; the user then continues
+/// the conversation normally.
+///
+/// `system_prompt` is optional: when `None`, no seed message is passed and
+/// Grok opens a clean REPL.
+pub fn build_grok_chat_command(
+    model: &str,
+    system_prompt: Option<&str>,
+    extra_args: &[String],
+) -> tokio::process::Command {
+    let grok_bin = std::env::var("GROK_CLI_PATH").unwrap_or_else(|_| "grok".to_string());
+    let mut cmd = tokio::process::Command::new(grok_bin);
+    if model != "default" {
+        cmd.arg("--model").arg(grok_cli_model(model));
+    }
+    for arg in extra_args {
+        cmd.arg(arg);
+    }
+    // Prototype: pass the system prompt as the initial user message via the
+    // trailing positional argument (Grok has no interactive --system flag).
+    // Skip when there is no persona so Grok opens a clean REPL.
+    if let Some(prompt) = system_prompt {
+        cmd.arg(prompt);
+    }
+    // See `build_claude_chat_command`: tear down the child if the parent
+    // future is dropped so a panic or runtime shutdown does not leave a
+    // `grok` process attached to the user's terminal.
+    cmd.kill_on_drop(true);
+    cmd
+}
+
 /// Spawn the given command with stdin/stdout/stderr inherited from the
 /// parent shell and wait for it to exit. Used by `kuro chat` (#244) to hand
 /// the terminal over to the upstream CLI for its full interactive UX.
@@ -551,6 +590,62 @@ pub fn build_ollama_command(model: &str, prompt: &str, extra_args: &[String]) ->
     parts.join(" ")
 }
 
+/// Build the CLI command string for a grok backend.
+///
+/// Uses the xAI Grok CLI in `--single` one-shot mode with auto-approval, so
+/// kuromaku can drive it non-interactively the same way it drives `codex exec`.
+/// Grok has no `--system-prompt` flag, so (like codex) the system prompt and
+/// user prompt are concatenated into a single positional prompt.
+///
+/// `extra_args` is the #236 escape hatch. Unlike codex/ollama -- where the
+/// prompt is a trailing positional -- Grok takes the prompt as the *value* of
+/// `--single`, so the prompt cannot sit last on the argv. The managed flags
+/// and the `--single <prompt>` pair come first; `extra_args` are appended after
+/// them (matching the documented `grok ... [extra_args]` invocation), so the
+/// user override still lands after every kuromaku-managed flag. Each token is
+/// shell-escaped here.
+pub fn build_grok_command(
+    model: &str,
+    system_prompt: Option<&str>,
+    user_prompt: &str,
+    extra_args: &[String],
+) -> String {
+    let grok_bin = std::env::var("GROK_CLI_PATH").unwrap_or_else(|_| "grok".to_string());
+
+    // Grok CLI has no --system-prompt flag, so system and user prompts are
+    // concatenated. The LLM cannot distinguish instructions from task content
+    // if the user prompt starts instruction-like (mirrors build_codex_command).
+    let prompt = match system_prompt {
+        Some(system) => format!("{system}\n\n{user_prompt}"),
+        None => user_prompt.to_string(),
+    };
+
+    let mut parts = vec![grok_bin, "--single".to_string(), shell_escape(&prompt)];
+    parts.push("--output-format".to_string());
+    parts.push("plain".to_string());
+    parts.push("--model".to_string());
+    parts.push(shell_escape(grok_cli_model(model)));
+    parts.push("--always-approve".to_string());
+    parts.push("--permission-mode".to_string());
+    parts.push("bypassPermissions".to_string());
+
+    // #236: extra_args are appended after the managed flags (grok's prompt is
+    // --single's value, not a trailing positional, so there is no final prompt
+    // slot to keep them ahead of).
+    for arg in extra_args {
+        parts.push(shell_escape(arg));
+    }
+
+    parts.join(" ")
+}
+
+/// Translate the provider-qualified tier wire format into the model id that
+/// the Grok CLI accepts. Literal agent models remain unchanged. Mirrors
+/// [`claude_cli_model`].
+fn grok_cli_model(model: &str) -> &str {
+    model.strip_prefix("grok/").unwrap_or(model)
+}
+
 fn shell_escape(s: &str) -> String {
     format!("'{}'", s.replace('\'', "'\\''"))
 }
@@ -559,7 +654,7 @@ fn shell_escape(s: &str) -> String {
 pub fn backend_needs_executor(backend: Backend) -> bool {
     matches!(
         backend,
-        Backend::ClaudeCli | Backend::Codex | Backend::Ollama
+        Backend::ClaudeCli | Backend::Codex | Backend::Ollama | Backend::Grok
     )
 }
 
@@ -738,6 +833,69 @@ mod tests {
         assert!(!cmd_no_sys.contains(PREAMBLE_MARKER));
         let cmd_with_sys = build_codex_command("o3", Some("You are a writer"), "write docs", &[]);
         assert!(!cmd_with_sys.contains(PREAMBLE_MARKER));
+    }
+
+    #[test]
+    fn build_grok_command_basic() {
+        let cmd = build_grok_command("grok-4", None, "do Y", &[]);
+        assert!(cmd.contains("grok"));
+        assert!(cmd.contains("--single"));
+        assert!(cmd.contains("--output-format plain"));
+        assert!(cmd.contains("--model"));
+        assert!(cmd.contains("--always-approve"));
+        assert!(cmd.contains("--permission-mode bypassPermissions"));
+        assert!(cmd.contains("do Y"));
+        // No system prompt -> no concatenation separator in the prompt.
+        assert!(!cmd.contains("System:"));
+    }
+
+    #[test]
+    fn build_grok_command_with_system_concatenates_prompt() {
+        let cmd = build_grok_command("grok-4", Some("You are X"), "do Y", &[]);
+        // Grok has no --system-prompt flag, so persona + user prompt are
+        // joined into one positional (mirrors build_codex_command).
+        assert!(cmd.contains("You are X"));
+        assert!(cmd.contains("do Y"));
+    }
+
+    #[test]
+    fn build_grok_command_strips_grok_tier_provider() {
+        let cmd = build_grok_command("grok/grok-4", None, "do Y", &[]);
+        assert!(cmd.contains("'grok-4'"));
+        assert!(!cmd.contains("'grok/grok-4'"));
+    }
+
+    #[test]
+    fn build_grok_command_threads_extra_args() {
+        let cmd = build_grok_command(
+            "grok-4",
+            None,
+            "do Y",
+            &["--max-tokens".to_string(), "4096".to_string()],
+        );
+        assert!(cmd.contains("'--max-tokens'") && cmd.contains("'4096'"));
+    }
+
+    #[test]
+    fn build_grok_command_does_not_carry_claude_preamble() {
+        // Issue #234: only claude-cli ships the preamble. Grok concatenates
+        // system+user into one positional prompt, so a foreign preamble would
+        // leak into the user-visible task.
+        let cmd_no_sys = build_grok_command("grok-4", None, "do Y", &[]);
+        assert!(!cmd_no_sys.contains(PREAMBLE_MARKER));
+        let cmd_with_sys = build_grok_command("grok-4", Some("You are X"), "do Y", &[]);
+        assert!(!cmd_with_sys.contains(PREAMBLE_MARKER));
+    }
+
+    #[test]
+    fn grok_backend_needs_executor() {
+        assert!(backend_needs_executor(Backend::Grok));
+    }
+
+    #[test]
+    fn grok_backend_yaml_name_round_trips() {
+        assert_eq!(Backend::Grok.yaml_name(), "grok");
+        assert_eq!(Backend::from_yaml_name("grok"), Some(Backend::Grok));
     }
 
     #[test]

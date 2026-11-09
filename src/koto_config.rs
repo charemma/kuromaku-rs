@@ -1869,6 +1869,7 @@ roles:
             ("claude-cli", Backend::ClaudeCli),
             ("codex", Backend::Codex),
             ("ollama", Backend::Ollama),
+            ("grok", Backend::Grok),
             ("api", Backend::Api),
         ] {
             let yaml = format!(
